@@ -302,6 +302,10 @@ footer{color:var(--soft);font-size:14px}
 .qfig text{paint-order:stroke;stroke:var(--paper);stroke-width:3px}
 .tg{display:inline-block;font-family:Jua,sans-serif;font-size:13px;line-height:1;padding:4px 8px;border-radius:8px;margin-right:6px;vertical-align:2px;white-space:nowrap}
 .tg1{background:var(--leaf2);color:var(--leaf);border:1.5px solid var(--leaf)}.tg2{background:var(--sky2);color:var(--sky);border:1.5px solid var(--sky)}.tg3{background:var(--bg);color:var(--soft);border:1.5px solid var(--line)}.tg4{background:var(--tom2);color:var(--tom);border:1.5px solid var(--tom)}
+.qsrc{display:block;margin-top:8px;font-size:13px;color:var(--soft)}
+.qcount{font-size:16px;color:var(--soft);font-family:"Gowun Dodum",sans-serif;margin-left:6px}
+.qfilter{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.checks .qc[hidden]{display:none}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.2;font-size:.95em}
 .fr>i{font-style:normal;padding:1px 3px;white-space:nowrap}
 .fr>i:first-child{border-bottom:1.5px solid currentColor}
@@ -552,6 +556,7 @@ const CRE={meta:{},fac:{},mod:{},reg(n,meta,fac){this.meta[n]=meta;this.fac[n]=f
 <script src="ch8.js"></script>
 <script src="figs.js"></script>
 <script src="tags.js"></script>
+<script src="gq.js"></script>
 <script>
 {
 /* ───── 영역 구성 (2025 BoK 기준으로 공통 확인되는 5개 영역) ─────
@@ -594,6 +599,7 @@ D.forEach(d=>{const seen=new Set();d.src.forEach(n=>{const m=MOD[n];if(!m)return
  const o={...q,src:n,d:d.id,lc:t.l,g:`c${n}:${q.k}`};Q[o.g]=o;ALLQ.push(o)})})});
 /* 그림 문제 붙이기 + 문제 종류 표시(기출/기출변형/연습) */
 (CRE.figQ||[]).forEach(f=>{const t=MAP[`${f.src}:${f.c}`];if(!t)return;const o={k:f.id,c:f.c,q:f.q,o:f.o,a:f.a,w:f.w,fig:f.fig,src:f.src,d:t.d,lc:t.l,g:`f:${f.id}`,tag:f.tag};Q[o.g]=o;ALLQ.push(o)});
+(CRE.addQ||[]).forEach(f=>{const t=MAP[`${f.src}:${f.c}`];if(!t)return;const o={k:f.id,c:f.c,q:f.q,o:f.o,a:f.a,w:f.w,src:f.src,d:t.d,lc:t.l,g:`a:${f.id}`,tag:f.tag};Q[o.g]=o;ALLQ.push(o)});
 ALLQ.forEach(q=>{if(!q.tag)q.tag=(CRE.tags||{})[q.g]||"연습"});
 CRE.ALLQ=ALLQ;
 const TG={"기출":"tg1","기출변형":"tg2","연습":"tg3"};
@@ -650,16 +656,22 @@ function paintPath(d){const el=$(`#v-d${d} .path`);if(!el)return;
 
 /* ───── 차시 화면 (합친 차시는 설명·활동·문제를 이어 붙임) ───── */
 function openLesson(d,l){const dd=DM[d],L=dd.lessons,i=L.indexOf(l),one=l.parts.length===1;
- const checks=l.parts.flatMap(p=>p.l.q.map((_,j)=>`c${p.n}:${p.l.id}-${j}`)).filter(g=>Q[g]);
+ const own=l.parts.flatMap(p=>p.l.q.map((_,j)=>`c${p.n}:${p.l.id}-${j}`)).filter(g=>Q[g]),TO={"기출":0,"기출변형":1,"연습":2};
+ const checks=[...own,...ALLQ.filter(q=>q.d===+d&&q.lc===l.id&&!own.includes(q.g)).sort((x,y)=>TO[x.tag]-TO[y.tag]).map(q=>q.g)],need=Math.ceil(checks.length*0.8);
+ const cnt=t=>checks.filter(g=>Q[g].tag===t).length;
  $("#lesson").innerHTML=`<div class="lhead"><span class="n" style="background:${dd.color}">${i+1}</span><div><span class="note">영역 ${dd.roman} ${dd.name} · ${i+1}차시</span><h2 style="margin:0">${l.t}</h2></div></div>
  <div class="easy">한마디로: ${l.easy}</div>
  ${l.parts.map((p,k)=>`${one?"":`<h3 style="margin-top:${k?26:10}px;font-size:22px">${k+1}. ${p.l.t}</h3>`}<ul class="pts">${p.l.pts.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join("")}</ul><div class="tip"><b>시험 꿀팁</b> ${p.l.tip}</div>${p.l.ex?`<div class="wex"><h4>예제로 따라 하기</h4>${p.l.ex.map(e=>`<div class="wx"><p class="wq"><b>예제</b> ${e[0]}</p><ol>${e[1].map(x=>`<li>${x}</li>`).join("")}</ol><p class="wa"><b>답</b> ${e[2]}</p></div>`).join("")}</div>`:""}${p.l.fx?`<div class="fx"><h4>핵심 공식 ${p.l.fx.some(r=>r[3])?`<span class="fxleg"><span class="tg tgh">기출</span> 기출 문제에 쓰인 공식 ${p.l.fx.filter(r=>r[3]).length}개</span>`:""}</h4><table class="fxt"><thead><tr><th>무엇</th><th>공식</th><th>언제·주의</th></tr></thead><tbody>${p.l.fx.map(([n,f,w,h])=>`<tr${h?' class="hot"':""}><td class="fn">${h?'<span class="tg tgh">기출</span>':""}${n}</td><td class="ff">${f}</td><td class="fw">${w||""}${h?`<span class="fsrc">기출: ${h}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`:""}`).join("")}
  ${l.parts.map((p,k)=>`<div class="act" id="act${k}"></div>`).join("")}
- <h3 style="margin-top:28px;font-size:24px">확인 문제</h3><p class="note">${checks.length}문제를 모두 맞히면 차시 완료!</p>
+ <h3 style="margin-top:28px;font-size:24px">확인 문제 <span class="qcount">${checks.length}문제</span></h3><p class="note">이 차시로 분류된 문제를 모두 모았어요(기출 ${cnt("기출")} · 기출변형 ${cnt("기출변형")} · 연습 ${cnt("연습")}). ${need}문제 이상 맞히면 차시 완료! <b id="qprog"></b></p>
+ <div class="qfilter" role="group" aria-label="문제 거르기">${[["all","전체"],["기출","기출"],["기출변형","기출변형"],["연습","연습"],["left","아직 못 맞힌 문제"]].map(([v,t],i)=>`<button class="chip${i?"":" on"}" data-f="${v}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
  <div class="checks">${checks.map((g,j)=>qCard(Q[g],"문제 "+(j+1))).join("")}</div>
  <div class="lnav">${i>0?`<a class="btn alt" href="#d${d}-${L[i-1].id}">← ${L[i-1].t}</a>`:`<a class="btn alt" href="#d${d}">← 영역 ${dd.roman} 학습 지도</a>`}${i<L.length-1?`<a class="btn" href="#d${d}-${L[i+1].id}">${L[i+1].t} →</a>`:`<a class="btn" href="#d${d}-exam">영역 ${dd.roman} 평가 →</a>`}</div>`;
  l.parts.forEach((p,k)=>{try{MOD[p.n].ACT[p.l.act]($("#act"+k))}catch(e){$("#act"+k).innerHTML=`<p class="loaderr">이 활동을 여는 중 문제가 생겼어요.</p>`}});
- $$("#lesson .qc").forEach(c=>bindQ(c,()=>{if(checks.every(g=>solved[g])){done.add(`d${d}-${l.id}`);save()}}));}
+ const prog=()=>{const n=checks.filter(g=>solved[g]).length;$("#qprog").textContent=`지금 ${n} / ${checks.length} 맞힘${n>=need?" · 완료!":""}`};prog();
+ let filt="all";const applyF=()=>$$("#lesson .checks .qc").forEach(c=>{const q=Q[c.dataset.g];c.hidden=!(filt==="all"||(filt==="left"?!solved[q.g]:q.tag===filt))});
+ $$("#lesson .qfilter .chip").forEach(b=>b.onclick=()=>{filt=b.dataset.f;$$("#lesson .qfilter .chip").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});applyF()});
+ $$("#lesson .qc").forEach(c=>bindQ(c,()=>{prog();if(checks.filter(g=>solved[g]).length>=need){done.add(`d${d}-${l.id}`);save()}}));}
 
 /* ───── 문제 카드 ───── */
 function qCard(q,label){if(!q)return "";return `<div class="card qc" data-g="${q.g}"><span class="note">${label||`영역 ${DM[q.d].roman} · ${lt(q.d,q.lc)}`}</span><p class="qtext"><span class="tg ${TG[q.tag]||"tg3"}">${q.tag}</span>${q.q}</p>${q.fig||""}
